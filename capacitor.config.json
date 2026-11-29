@@ -2,5 +2,9 @@
   "appId": "com.metadex.app",
   "appName": "MetaDEX",
   "webDir": "www",
-  "bundledWebRuntime": false
+  "bundledWebRuntime": false,
+  "server": {
+    "url": "https://metaswap.site",
+    "cleartext": false
+  }
 }
