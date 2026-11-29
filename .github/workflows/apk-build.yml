@@ -2,12 +2,18 @@ name: Build Android APK
 on:
   push:
     branches: [ main ]
+  workflow_dispatch:
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
     - name: Checkout Code
       uses: actions/checkout@v5
+      with:
+        fetch-depth: 0
+
+    - name: Restore original Gradle files
+      run: git checkout cf1503b -- android/build.gradle android/app/build.gradle
 
     - name: Set up Node
       uses: actions/setup-node@v5
@@ -29,6 +35,25 @@ jobs:
         distribution: 'temurin'
         java-version: '21'
         cache: gradle
+
+    - name: Add Gradle init script for Kotlin versions
+      run: |
+        mkdir -p ~/.gradle/init.d
+        cat > ~/.gradle/init.d/kotlin-fix.gradle <<'GRADLE'
+        allprojects {
+            configurations.all {
+                resolutionStrategy.eachDependency { details ->
+                    if (details.requested.group == 'org.jetbrains.kotlin' &&
+                            ['kotlin-stdlib-jdk7', 'kotlin-stdlib-jdk8'].contains(details.requested.name)) {
+                        details.useVersion '1.8.22'
+                        details.because 'kotlin-stdlib-jdk7 and jdk8 are merged into kotlin-stdlib since Kotlin 1.8'
+                    }
+                }
+            }
+        }
+        GRADLE
+        echo "--- init script ---"
+        cat ~/.gradle/init.d/kotlin-fix.gradle
 
     - name: Build APK with Gradle
       working-directory: android
